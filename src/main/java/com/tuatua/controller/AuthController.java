@@ -1,11 +1,11 @@
 package com.tuatua.controller;
 
 import com.tuatua.dto.*;
-import com.tuatua.entity.Student;
+import com.tuatua.entity.User;
 import com.tuatua.service.EmailService;
 import com.tuatua.service.GoogleAuthService;
 import com.tuatua.service.JwtService;
-import com.tuatua.service.StudentService;
+import com.tuatua.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -29,7 +29,7 @@ public class AuthController {
     private EmailService emailService;
 
     @Autowired
-    private StudentService studentService;
+    private UserService userService;
 
     @Autowired
     private AuthenticationManager authenticationManager;
@@ -46,7 +46,7 @@ public class AuthController {
     @PostMapping("/forgot-password")
     public ResponseEntity<?> forgotPassword(@RequestBody @Valid ForgotPasswordRequest request) {
         try {
-            String resetCode = studentService.generatePasswordResetCode(request.getEmail());
+            String resetCode = userService.generatePasswordResetCode(request.getEmail());
             emailService.sendPasswordResetEmail(request.getEmail(), resetCode);
             return ResponseEntity.ok("Mã đặt lại mật khẩu đã được gửi đến email của bạn.");
         } catch (IllegalStateException e) {
@@ -60,7 +60,7 @@ public class AuthController {
     @PostMapping("/reset-password")
     public ResponseEntity<?> resetPassword(@RequestBody @Valid ResetPasswordRequest request) {
         try {
-            studentService.resetPassword(request);
+            userService.resetPassword(request);
             return ResponseEntity.ok("Đặt lại mật khẩu thành công! Bây giờ bạn có thể đăng nhập bằng mật khẩu mới.");
         } catch (IllegalStateException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -70,11 +70,11 @@ public class AuthController {
     /**
      * Endpoint để người dùng yêu cầu gửi lại email xác thực.
      */
-    @PostMapping("/resend-verification")
+    @PostMapping("/resend-verify-mail")
     public ResponseEntity<?> resendVerification(@RequestBody @Valid ResendTokenRequest request) {
         try {
-            Student updatedStudent = studentService.resendVerificationToken(request.getEmail());
-            emailService.sendVerificationEmail(updatedStudent.getEmail(), updatedStudent.getVerificationToken());
+            User updatedUser = userService.resendVerificationToken(request.getEmail());
+            emailService.sendVerificationEmail(updatedUser.getEmail(), updatedUser.getVerificationToken());
             return ResponseEntity.ok("Một email xác thực mới đã được gửi. Vui lòng kiểm tra hòm thư của bạn.");
         } catch (IllegalStateException e) {
             // Trả về lỗi nếu email không tồn tại hoặc tài khoản đã được kích hoạt
@@ -88,8 +88,8 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<?> registerUser(@RequestBody RegisterRequest registerRequest) {
         try {
-            Student newStudent = studentService.registerNewStudent(registerRequest);
-            emailService.sendVerificationEmail(newStudent.getEmail(), newStudent.getVerificationToken());
+            User newUser = userService.registerNewStudent(registerRequest);
+            emailService.sendVerificationEmail(newUser.getEmail(), newUser.getVerificationToken());
             return ResponseEntity.ok("Đăng ký thành công! Vui lòng kiểm tra email để xác thực tài khoản.");
         } catch (IllegalStateException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -101,9 +101,9 @@ public class AuthController {
      * Endpoint xác nhận việc đăng ký của người dùng bằng cách gửi mail
      */
 
-    @GetMapping("/verify")
+    @GetMapping("/verify-mail")
     public ResponseEntity<?> verifyAccount(@RequestParam("token") String token) {
-        Optional<Student> studentOpt = studentService.verifyStudent(token);
+        Optional<User> studentOpt = userService.verifyStudent(token);
         if (studentOpt.isPresent()) {
             return ResponseEntity.ok("Xác thực tài khoản thành công! Bây giờ bạn có thể đăng nhập.");
         } else {
@@ -140,7 +140,7 @@ public class AuthController {
      */
     @PostMapping("/login")
     public ResponseEntity<?> authenticateUser(@RequestBody LoginRequest loginRequest) {
-        Optional<Student> studentOpt = studentService.findByEmail(loginRequest.getEmail());
+        Optional<User> studentOpt = userService.findByEmail(loginRequest.getEmail());
         if (studentOpt.isEmpty() || !studentOpt.get().isEnabled()) {
             return ResponseEntity.status(401).body("Tài khoản không tồn tại hoặc chưa được xác thực.");
         }
@@ -151,9 +151,9 @@ public class AuthController {
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
-        Student student = studentOpt.get();
-        String jwt = jwtService.generateToken(student);
-        LoginResponse response = new LoginResponse(jwt, student);
+        User user = studentOpt.get();
+        String jwt = jwtService.generateToken(user);
+        LoginResponse response = new LoginResponse(jwt, user);
 
         return ResponseEntity.ok(response);
     }
@@ -165,13 +165,13 @@ public class AuthController {
     public ResponseEntity<?> loginWithGoogle(@RequestBody GoogleLoginRequest request) {
         try {
             // 1. Xác thực người dùng và lưu vào DB (giữ nguyên)
-            Student student = googleAuthService.processUserLogin(request.getCode());
+            User user = googleAuthService.processUserLogin(request.getCode());
 
             // 2. Tạo JWT từ thông tin người dùng
-            String token = jwtService.generateToken(student);
+            String token = jwtService.generateToken(user);
 
             // 3. Trả về token và thông tin người dùng cho frontend
-            LoginResponse response = new LoginResponse(token, student);
+            LoginResponse response = new LoginResponse(token, user);
 
             return ResponseEntity.ok(response);
         } catch (Exception e) {

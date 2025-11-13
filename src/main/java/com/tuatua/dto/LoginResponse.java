@@ -1,6 +1,6 @@
 package com.tuatua.dto;
 
-import com.tuatua.entity.Student;
+import com.tuatua.entity.User;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
@@ -8,5 +8,5 @@ import lombok.Data;
 @AllArgsConstructor
 public class LoginResponse {
     private String token;
-    private Student user;
+    private User user;
 }

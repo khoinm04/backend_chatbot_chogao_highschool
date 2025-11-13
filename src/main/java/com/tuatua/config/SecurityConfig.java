@@ -37,14 +37,24 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
-                .securityMatcher("/api/**") // Chỉ áp dụng các quy tắc bảo mật cho các đường dẫn /api/**
+                .securityMatcher("/api/**")
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(antMatcher("/api/auth/**")).permitAll() // Endpoint xác thực -> public
+
+                        // --- VÍ DỤ PHÂN QUYỀN ---
+                        // Chỉ ADMIN có thể truy cập
+                        .requestMatchers(antMatcher("/api/admin/**")).hasRole("ADMIN")
+
+                        // Cả ADMIN và STAFF đều có thể truy cập
+                        .requestMatchers(antMatcher("/api/staff/**")).hasAnyRole("ADMIN", "STAFF")
+
+                        // Tất cả người dùng đã xác thực (MEMBER, STAFF, ADMIN)
+                        .requestMatchers(antMatcher("/api/chat/**")).authenticated()
+                        // --- KẾT THÚC VÍ DỤ ---
+
                         .anyRequest().authenticated() // Mọi endpoint /api/** khác -> cần xác thực
                 )
-                // Cấu hình quản lý session: STATELESS vì dùng token
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                // Thêm bộ lọc JWT của bạn vào TRƯỚC bộ lọc UsernamePasswordAuthenticationFilter
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

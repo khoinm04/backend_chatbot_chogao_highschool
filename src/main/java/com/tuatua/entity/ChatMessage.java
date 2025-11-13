@@ -21,7 +21,7 @@ public class ChatMessage {
 
     @ManyToOne(fetch = FetchType.LAZY) // Liên kết Many-to-One với Student
     @JoinColumn(name = "student_id", nullable = false)
-    private Student student;
+    private User user;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -42,8 +42,8 @@ public class ChatMessage {
     }
 
     // Constructor tiện lợi (tùy chọn)
-    public ChatMessage(Student student, SenderType sender, String content) {
-        this.student = student;
+    public ChatMessage(User user, SenderType sender, String content) {
+        this.user = user;
         this.sender = sender;
         this.content = content;
     }

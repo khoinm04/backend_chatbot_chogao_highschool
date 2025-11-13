@@ -1,6 +1,6 @@
 package com.tuatua.service;
 
-import com.tuatua.entity.Student;
+import com.tuatua.entity.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -13,11 +13,9 @@ import org.springframework.stereotype.Service;
 import jakarta.annotation.PostConstruct;
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
-import java.util.Base64;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Function;
 
 @Service
 public class JwtService {
@@ -40,14 +38,14 @@ public class JwtService {
     }
 
     // Tạo JWT từ thông tin người dùng (Student)
-    public String generateToken(Student student) {
+    public String generateToken(User user) {
         Map<String, Object> claims = new HashMap<>();
-        claims.put("email", student.getEmail());
-        claims.put("name", student.getName());
+        claims.put("email", user.getEmail());
+        claims.put("name", user.getName());
 
         return Jwts.builder()
                 .setClaims(claims)
-                .setSubject(student.getEmail()) // Chủ thể của token
+                .setSubject(user.getEmail()) // Chủ thể của token
                 .setIssuedAt(new Date(System.currentTimeMillis())) // Thời gian phát hành
                 .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24)) // Thời gian hết hạn (ví dụ: 24 giờ)
                 .signWith(getSigningKey(), SignatureAlgorithm.HS256)

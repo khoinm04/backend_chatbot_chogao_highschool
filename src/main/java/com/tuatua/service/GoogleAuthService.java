@@ -1,8 +1,8 @@
 package com.tuatua.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.tuatua.entity.Student;
-import com.tuatua.repository.StudentRepository;
+import com.tuatua.entity.User;
+import com.tuatua.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 import org.springframework.http.*;
@@ -20,35 +20,35 @@ public class GoogleAuthService {
     private Environment env; // Để đọc cấu hình từ application.properties
 
     @Autowired
-    private StudentRepository studentRepository;
+    private UserRepository userRepository;
 
     private final RestTemplate restTemplate = new RestTemplate();
 
-    private Student processUserInfo(JsonNode userInfo) {
+    private User processUserInfo(JsonNode userInfo) {
         String email = userInfo.get("email").asText();
 
         // Tìm kiếm người dùng trong DB bằng email
-        Optional<Student> existingStudentOpt = studentRepository.findByEmail(email);
+        Optional<User> existingStudentOpt = userRepository.findByEmail(email);
 
-        Student student;
+        User user;
         if (existingStudentOpt.isPresent()) {
             // Nếu người dùng đã tồn tại -> Cập nhật thông tin và trả về
-            student = existingStudentOpt.get();
-            student.setName(userInfo.get("name").asText());
+            user = existingStudentOpt.get();
+            user.setName(userInfo.get("name").asText());
         } else {
             // Nếu người dùng chưa tồn tại -> Tạo mới
-            student = new Student();
-            student.setEmail(email);
-            student.setGoogleId(userInfo.get("sub").asText()); // 'sub' là ID duy nhất của người dùng Google
-            student.setName(userInfo.get("name").asText());
+            user = new User();
+            user.setEmail(email);
+            user.setGoogleId(userInfo.get("sub").asText()); // 'sub' là ID duy nhất của người dùng Google
+            user.setName(userInfo.get("name").asText());
         }
 
         // Lưu người dùng (dù là cập nhật hay tạo mới) vào DB và trả về
-        return studentRepository.save(student);
+        return userRepository.save(user);
     }
 
 
-    public Student processUserLogin(String code) {
+    public User processUserLogin(String code) {
         // 1. Dùng code để đổi lấy access token
         String accessToken = getAccessToken(code);
 

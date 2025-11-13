@@ -3,9 +3,9 @@ package com.tuatua.service;
 import com.tuatua.dto.ChatRequest;
 import com.tuatua.dto.N8nRequest;
 import com.tuatua.entity.ChatMessage;
-import com.tuatua.entity.Student;
+import com.tuatua.entity.User;
 import com.tuatua.repository.ChatMessageRepository;
-import com.tuatua.repository.StudentRepository;
+import com.tuatua.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
@@ -21,7 +21,7 @@ import java.util.List;
 public class ChatService {
 
     private final ChatMessageRepository chatMessageRepository;
-    private final StudentRepository studentRepository; // Để lấy đối tượng Student
+    private final UserRepository userRepository; // Để lấy đối tượng Student
     private final RestTemplate restTemplate;
 
     @Value("${n8n.webhook.url}")
@@ -37,11 +37,11 @@ public class ChatService {
     @Transactional // Đảm bảo cả hai lần lưu là một giao dịch
     public String processUserMessage(String userEmail, ChatRequest chatRequest) {
         // 1. Lấy thông tin Student từ email
-        Student student = studentRepository.findByEmail(userEmail)
+        User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy Student với email: " + userEmail));
 
         // 2. Lưu tin nhắn của người dùng
-        ChatMessage userMessage = new ChatMessage(student, ChatMessage.SenderType.USER, chatRequest.getChatInput());
+        ChatMessage userMessage = new ChatMessage(user, ChatMessage.SenderType.USER, chatRequest.getChatInput());
         chatMessageRepository.save(userMessage);
 
         // 3. Tạo sessionId và gọi n8n (logic cũ từ ChatController)
@@ -62,7 +62,7 @@ public class ChatService {
         }
 
         // 4. Lưu tin nhắn phản hồi của bot
-        ChatMessage botMessage = new ChatMessage(student, ChatMessage.SenderType.BOT, botResponseContent);
+        ChatMessage botMessage = new ChatMessage(user, ChatMessage.SenderType.BOT, botResponseContent);
         chatMessageRepository.save(botMessage);
 
         // 5. Trả về nội dung phản hồi của bot
@@ -75,8 +75,8 @@ public class ChatService {
      * @return Danh sách tin nhắn, sắp xếp theo thời gian mới nhất trước.
      */
     public List<ChatMessage> getChatHistory(String userEmail) {
-        Student student = studentRepository.findByEmail(userEmail)
+        User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy Student với email: " + userEmail));
-        return chatMessageRepository.findByStudentOrderByTimestampDesc(student);
+        return chatMessageRepository.findByUserOrderByTimestampDesc(user);
     }
 }
