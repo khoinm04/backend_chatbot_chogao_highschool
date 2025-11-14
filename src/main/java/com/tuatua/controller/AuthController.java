@@ -23,9 +23,6 @@ import java.util.Optional;
 public class AuthController {
 
     @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    @Autowired
     private EmailService emailService;
 
     @Autowired
@@ -47,10 +44,15 @@ public class AuthController {
     public ResponseEntity<?> forgotPassword(@RequestBody @Valid ForgotPasswordRequest request) {
         try {
             String resetCode = userService.generatePasswordResetCode(request.getEmail());
-            emailService.sendPasswordResetEmail(request.getEmail(), resetCode);
-            return ResponseEntity.ok("Mã đặt lại mật khẩu đã được gửi đến email của bạn.");
+            try {
+                emailService.sendPasswordResetEmail(request.getEmail(), resetCode);
+            } catch (Exception e) {
+                // Log email error but don't fail password reset
+                System.err.println("Email send failed: " + e.getMessage());
+            }
+            return ResponseEntity.ok(new ApiResponse(true, "Mã đặt lại mật khẩu đã được gửi đến email của bạn."));
         } catch (IllegalStateException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.badRequest().body(new ApiResponse(false, e.getMessage()));
         }
     }
 
@@ -61,9 +63,9 @@ public class AuthController {
     public ResponseEntity<?> resetPassword(@RequestBody @Valid ResetPasswordRequest request) {
         try {
             userService.resetPassword(request);
-            return ResponseEntity.ok("Đặt lại mật khẩu thành công! Bây giờ bạn có thể đăng nhập bằng mật khẩu mới.");
+            return ResponseEntity.ok(new ApiResponse(true, "Đặt lại mật khẩu thành công! Bây giờ bạn có thể đăng nhập bằng mật khẩu mới."));
         } catch (IllegalStateException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.badRequest().body(new ApiResponse(false, e.getMessage()));
         }
     }
 
@@ -74,11 +76,16 @@ public class AuthController {
     public ResponseEntity<?> resendVerification(@RequestBody @Valid ResendTokenRequest request) {
         try {
             User updatedUser = userService.resendVerificationToken(request.getEmail());
-            emailService.sendVerificationEmail(updatedUser.getEmail(), updatedUser.getVerificationToken());
-            return ResponseEntity.ok("Một email xác thực mới đã được gửi. Vui lòng kiểm tra hòm thư của bạn.");
+            try {
+                emailService.sendVerificationEmail(updatedUser.getEmail(), updatedUser.getVerificationToken());
+            } catch (Exception e) {
+                // Log email error but don't fail resend
+                System.err.println("Email send failed: " + e.getMessage());
+            }
+            return ResponseEntity.ok(new ApiResponse(true, "Một email xác thực mới đã được gửi. Vui lòng kiểm tra hòm thư của bạn."));
         } catch (IllegalStateException e) {
             // Trả về lỗi nếu email không tồn tại hoặc tài khoản đã được kích hoạt
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.badRequest().body(new ApiResponse(false, e.getMessage()));
         }
     }
 
@@ -89,10 +96,15 @@ public class AuthController {
     public ResponseEntity<?> registerUser(@RequestBody RegisterRequest registerRequest) {
         try {
             User newUser = userService.registerNewStudent(registerRequest);
-            emailService.sendVerificationEmail(newUser.getEmail(), newUser.getVerificationToken());
-            return ResponseEntity.ok("Đăng ký thành công! Vui lòng kiểm tra email để xác thực tài khoản.");
+            try {
+                emailService.sendVerificationEmail(newUser.getEmail(), newUser.getVerificationToken());
+            } catch (Exception e) {
+                // Log email error but don't fail registration
+                System.err.println("Email send failed: " + e.getMessage());
+            }
+            return ResponseEntity.ok(new ApiResponse(true, "Đăng ký thành công! Vui lòng kiểm tra email để xác thực tài khoản."));
         } catch (IllegalStateException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.badRequest().body(new ApiResponse(false, e.getMessage()));
         }
     }
 
@@ -105,10 +117,18 @@ public class AuthController {
     public ResponseEntity<?> verifyAccount(@RequestParam("token") String token) {
         Optional<User> studentOpt = userService.verifyStudent(token);
         if (studentOpt.isPresent()) {
-            return ResponseEntity.ok("Xác thực tài khoản thành công! Bây giờ bạn có thể đăng nhập.");
+            return ResponseEntity.ok(new ApiResponse(true, "Xác thực tài khoản thành công! Bây giờ bạn có thể đăng nhập."));
         } else {
-            return ResponseEntity.badRequest().body("Token không hợp lệ hoặc đã hết hạn.");
+            return ResponseEntity.badRequest().body(new ApiResponse(false, "Token không hợp lệ hoặc đã hết hạn."));
         }
+    }
+
+    /**
+     * Alias endpoint cho verify-mail (dùng cho frontend redirect)
+     */
+    @GetMapping("/verify")
+    public ResponseEntity<?> verifyAccountAlias(@RequestParam("token") String token) {
+        return verifyAccount(token);
     }
 
     /*
@@ -177,6 +197,19 @@ public class AuthController {
         } catch (Exception e) {
             e.printStackTrace(); // In lỗi ra console để debug
             return ResponseEntity.badRequest().body("Error during Google authentication: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Endpoint test lấy verification token của user (dùng để test)
+     */
+    @GetMapping("/test/get-verification-token")
+    public ResponseEntity<?> getVerificationToken(@RequestParam("email") String email) {
+        Optional<User> userOpt = userService.findByEmail(email);
+        if (userOpt.isPresent()) {
+            return ResponseEntity.ok(new ApiResponse(true, "Token: " + userOpt.get().getVerificationToken()));
+        } else {
+            return ResponseEntity.badRequest().body(new ApiResponse(false, "Email không tồn tại"));
         }
     }
 }

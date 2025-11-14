@@ -2,6 +2,7 @@ package com.tuatua.service;
 
 import com.tuatua.dto.RegisterRequest;
 import com.tuatua.dto.ResetPasswordRequest;
+import com.tuatua.entity.Role;
 import com.tuatua.entity.User;
 import com.tuatua.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -119,6 +120,7 @@ public class UserService {
         user.setEmail(registerRequest.getEmail());
         user.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
         user.setProvider(User.AuthProvider.LOCAL);
+        user.setRole(Role.MEMBER); // Set role mặc định là MEMBER
         user.setEnabled(false); // Mặc định là chưa kích hoạt
 
         String token = UUID.randomUUID().toString();
